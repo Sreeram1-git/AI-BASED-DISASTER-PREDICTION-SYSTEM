@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,6 +14,7 @@
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
+
         #map {
             height: 400px;
             width: 100%;
@@ -48,6 +48,50 @@
         #location-status {
             margin-top: 10px;
         }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .graph-container img {
+            max-width: 100%;
+            height: auto;
+            margin: 15px 0;
+            border-radius: 10px;
+        }
+
+        .graph-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .error-message {
+            color: red;
+        }
+
+        /* RISK LEVEL DISPLAY */
+
+        .risk-level {
+            font-size: 25px;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .risk-low {
+            color: green;
+        }
+
+        .risk-moderate {
+            color: orange;
+        }
+
+        .risk-high {
+            color: red;
+        }
+
     </style>
 
 </head>
@@ -55,29 +99,45 @@
 <body>
 
 <header>
+
     <h1>🌍 Disaster Watch AI</h1>
+
     <p>AI-Based Disaster Prediction and Monitoring System</p>
+
 </header>
+
 
 <main>
 
     <!-- LOCATION SEARCH -->
+
     <section class="search-section">
 
         <h2>Location Monitoring</h2>
 
-        <input type="text"
-               id="city"
-               placeholder="Enter city name">
+        <input
+            type="text"
+            id="city"
+            placeholder="Enter city name"
+        >
 
-        <button onclick="searchCity()">Search</button>
+        <button
+            id="search-button"
+            type="button">
 
-        <p id="location-status">Waiting for location...</p>
+            Search
+
+        </button>
+
+        <p id="location-status">
+            Waiting for location...
+        </p>
 
     </section>
 
 
     <!-- DISASTER RISK ANALYSIS -->
+
     <section>
 
         <h2>Disaster Risk Analysis</h2>
@@ -86,25 +146,45 @@
 
             <h3>🌍 Overall Weather Risk</h3>
 
-            <p id="overall-risk">Waiting for data</p>
+            <p id="overall-risk" class="risk-level">
+                Waiting for data
+            </p>
 
         </div>
+
 
         <div class="risk-container">
 
             <div class="risk-card">
+
                 <h3>🌊 Flood Risk</h3>
-                <p id="flood-risk">Waiting for data</p>
+
+                <p id="flood-risk" class="risk-level">
+                    Waiting for data
+                </p>
+
             </div>
 
+
             <div class="risk-card">
+
                 <h3>⛰️ Landslide Risk</h3>
-                <p id="landslide-risk">Waiting for data</p>
+
+                <p id="landslide-risk" class="risk-level">
+                    Waiting for data
+                </p>
+
             </div>
 
+
             <div class="risk-card">
+
                 <h3>🌀 Cyclone Risk</h3>
-                <p id="cyclone-risk">Waiting for data</p>
+
+                <p id="cyclone-risk" class="risk-level">
+                    Waiting for data
+                </p>
+
             </div>
 
         </div>
@@ -113,6 +193,7 @@
 
 
     <!-- LIVE WEATHER -->
+
     <section class="weather-section">
 
         <h2>Live Weather Information</h2>
@@ -120,23 +201,38 @@
         <div class="weather-container">
 
             <div class="weather-card">
+
                 <h3>🌡️ Temperature</h3>
+
                 <p id="temperature">-- °C</p>
+
             </div>
 
+
             <div class="weather-card">
+
                 <h3>💧 Humidity</h3>
+
                 <p id="humidity">-- %</p>
+
             </div>
 
+
             <div class="weather-card">
+
                 <h3>🌧️ Rainfall</h3>
+
                 <p id="rainfall">-- mm</p>
+
             </div>
 
+
             <div class="weather-card">
+
                 <h3>💨 Wind Speed</h3>
+
                 <p id="wind-speed">-- km/h</p>
+
             </div>
 
         </div>
@@ -145,6 +241,7 @@
 
 
     <!-- LOCATION MAP -->
+
     <section>
 
         <h2>📍 Location Map</h2>
@@ -153,8 +250,477 @@
 
     </section>
 
+
+    <!-- WEATHER HISTORY GRAPHS -->
+
+    <section>
+
+        <h2>📊 Weather History Graphs</h2>
+
+        <button
+            id="graph-button"
+            type="button">
+
+            Generate Weather Graphs
+
+        </button>
+
+        <p id="graph-status"></p>
+
+        <div
+            id="graph-container"
+            class="graph-container">
+        </div>
+
+    </section>
+
 </main>
 
 
-<!-- LEAFLET MAP -->
-<script src="https
+<!-- LEAFLET LIBRARY -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+<script>
+
+"use strict";
+
+
+// ======================================
+// MAP INITIALIZATION
+// ======================================
+
+let map = null;
+
+let locationMarker = null;
+
+if (typeof L !== "undefined") {
+
+    map = L.map("map").setView([20, 0], 2);
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+} else {
+
+    console.error("Leaflet library could not be loaded.");
+
+}
+
+
+// ======================================
+// DISPLAY HELPER
+// ======================================
+
+function displayValue(id, value, fallback = "Unavailable") {
+
+    const element = document.getElementById(id);
+
+    if (!element) return;
+
+    if (value === undefined || value === null || value === "") {
+
+        element.textContent = fallback;
+
+    } else if (typeof value === "object") {
+
+        element.textContent = fallback;
+
+    } else {
+
+        element.textContent = value;
+
+    }
+
+}
+
+
+// ======================================
+// RISK LEVEL DISPLAY HELPER
+// ======================================
+
+function displayRisk(id, riskData) {
+
+    const element = document.getElementById(id);
+
+    if (!element) return;
+
+    let risk = riskData;
+
+    // Extract risk from JSON object
+
+    if (typeof riskData === "object" && riskData !== null) {
+
+        risk = riskData.risk;
+
+    }
+
+    // Handle JSON strings if returned by backend
+
+    if (typeof risk === "string" && risk.trim().startsWith("{")) {
+
+        try {
+
+            const parsedRisk = JSON.parse(risk);
+
+            risk = parsedRisk.risk;
+
+        } catch (error) {
+
+            console.error("Risk parsing error:", error);
+
+        }
+
+    }
+
+    if (typeof risk !== "string" || !risk.trim()) {
+
+        element.textContent = "Unavailable";
+
+        element.className = "risk-level";
+
+        return;
+
+    }
+
+    // Show ONLY LOW, MODERATE or HIGH
+
+    risk = risk.trim().toUpperCase();
+
+    element.textContent = risk;
+
+    // Apply risk colours
+
+    element.className = "risk-level";
+
+    if (risk === "LOW") {
+
+        element.classList.add("risk-low");
+
+    } else if (risk === "MODERATE" || risk === "MEDIUM") {
+
+        element.classList.add("risk-moderate");
+
+    } else if (risk === "HIGH") {
+
+        element.classList.add("risk-high");
+
+    }
+
+}
+
+
+// ======================================
+// SEARCH CITY
+// ======================================
+
+async function searchCity() {
+
+    const cityInput = document.getElementById("city");
+
+    const button = document.getElementById("search-button");
+
+    const status = document.getElementById("location-status");
+
+    const city = cityInput.value.trim();
+
+    if (!city) {
+
+        status.textContent = "Please enter a city name.";
+
+        return;
+
+    }
+
+    button.disabled = true;
+
+    status.textContent = "Searching for " + city + "...";
+
+    try {
+
+        const response = await fetch(
+            `/get_weather?city=${encodeURIComponent(city)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error || "Unable to retrieve weather data."
+            );
+
+        }
+
+
+        // ======================================
+        // LIVE WEATHER INFORMATION
+        // ======================================
+
+        displayValue(
+            "temperature",
+            data.temperature !== undefined
+                ? data.temperature + " °C"
+                : null
+        );
+
+        displayValue(
+            "humidity",
+            data.humidity !== undefined
+                ? data.humidity + " %"
+                : null
+        );
+
+        displayValue(
+            "rainfall",
+            data.rainfall !== undefined
+                ? data.rainfall + " mm"
+                : null
+        );
+
+        displayValue(
+            "wind-speed",
+            data.wind_speed !== undefined
+                ? data.wind_speed + " km/h"
+                : null
+        );
+
+
+        // ======================================
+        // OVERALL WEATHER RISK
+        // ======================================
+
+        displayRisk(
+            "overall-risk",
+            data.overall_risk
+        );
+
+
+        // ======================================
+        // INDIVIDUAL DISASTER RISKS
+        // ======================================
+
+        const risks = data.disaster_risks || {};
+
+        displayRisk(
+            "flood-risk",
+            risks.flood
+        );
+
+        displayRisk(
+            "landslide-risk",
+            risks.landslide
+        );
+
+        displayRisk(
+            "cyclone-risk",
+            risks.cyclone
+        );
+
+
+        // ======================================
+        // LOCATION INFORMATION
+        // ======================================
+
+        const locationName = data.location || city;
+
+        const country = data.country || "";
+
+        status.textContent =
+            "Weather information loaded successfully for " +
+            locationName +
+            (country ? ", " + country : "");
+
+
+        // ======================================
+        // UPDATE MAP
+        // ======================================
+
+        if (
+            map &&
+            data.latitude !== undefined &&
+            data.longitude !== undefined
+        ) {
+
+            const latitude = Number(data.latitude);
+
+            const longitude = Number(data.longitude);
+
+            if (
+                Number.isFinite(latitude) &&
+                Number.isFinite(longitude)
+            ) {
+
+                map.setView([latitude, longitude], 10);
+
+                if (locationMarker) {
+
+                    map.removeLayer(locationMarker);
+
+                }
+
+                locationMarker = L.marker(
+                    [latitude, longitude]
+                ).addTo(map);
+
+                locationMarker.bindPopup(
+                    locationName + ", " + country
+                ).openPopup();
+
+                setTimeout(function() {
+
+                    map.invalidateSize();
+
+                }, 200);
+
+            }
+
+        }
+
+
+        console.log("Weather data:", data);
+
+    }
+
+    catch (error) {
+
+        console.error("Weather search error:", error);
+
+        status.textContent = error.message;
+
+    }
+
+    finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+// Expose the function for browser-console testing and other scripts.
+window.searchCity = searchCity;
+
+
+// ======================================
+// WEATHER HISTORY GRAPHS
+// ======================================
+
+async function loadWeatherGraphs() {
+
+    const button = document.getElementById("graph-button");
+
+    const status = document.getElementById("graph-status");
+
+    const container = document.getElementById("graph-container");
+
+    button.disabled = true;
+
+    status.textContent = "Generating weather graphs...";
+
+    container.innerHTML = "";
+
+    try {
+
+        const response = await fetch("/generate_weather_graphs");
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error || "Unable to generate weather graphs."
+            );
+
+        }
+
+        const graphs = data.graphs;
+
+        if (!graphs) {
+
+            throw new Error("No weather graphs available.");
+
+        }
+
+        const graphList = Array.isArray(graphs)
+            ? graphs
+            : Object.values(graphs);
+
+        if (graphList.length === 0) {
+
+            throw new Error("No weather graphs available.");
+
+        }
+
+        graphList.forEach(function(graph) {
+
+            const image = document.createElement("img");
+
+            image.src = graph;
+
+            image.alt = "Weather history graph";
+
+            container.appendChild(image);
+
+        });
+
+        status.textContent = "Weather graphs loaded successfully.";
+
+    }
+
+    catch (error) {
+
+        console.error("Graph error:", error);
+
+        status.textContent = error.message;
+
+    }
+
+    finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+// Expose graph function.
+window.loadWeatherGraphs = loadWeatherGraphs;
+
+
+// ======================================
+// EVENT LISTENERS
+// ======================================
+
+document.getElementById("search-button").addEventListener(
+    "click",
+    searchCity
+);
+
+document.getElementById("graph-button").addEventListener(
+    "click",
+    loadWeatherGraphs
+);
+
+document.getElementById("city").addEventListener(
+    "keydown",
+    function(event) {
+        if (event.key === "Enter") {
+            searchCity();
+        }
+    }
+);
+
+
+console.log("Disaster Watch AI JavaScript loaded successfully.");
+
+</script>
+
+</body>
+
+</html>

@@ -1,4 +1,3 @@
-```python
 import csv
 from pathlib import Path
 from datetime import datetime
@@ -38,4 +37,3 @@ def save_weather_history(weather):
         })
 
     print("Weather history saved successfully!")
-```

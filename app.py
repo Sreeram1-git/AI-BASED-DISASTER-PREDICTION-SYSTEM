@@ -1,14 +1,17 @@
-from flask import Flask, render_template, request, jsonify
-
 import os
+from flask import Flask, render_template, request, jsonify
 
 from live_weather import get_live_weather
 from risk_analysis import check_weather_risk
+
 from disaster_risk import (
     flood_risk,
     landslide_risk,
     cyclone_risk
 )
+
+from weather_history import save_weather_history
+from visualize_weather import visualize_weather
 
 app = Flask(__name__)
 
